@@ -19,7 +19,7 @@ export default function App() {
   const deckRef = useRef<HTMLElement>(null)
   const slideRef = useRef<HTMLDivElement>(null)
   const lockRef = useRef(false)
-  const touchY = useRef<number | null>(null)
+  const touchStart = useRef<{ x: number; y: number } | null>(null)
   const touchIgnore = useRef(false)
 
   const pages = [
@@ -80,16 +80,19 @@ export default function App() {
     const onTouchStart = (e: TouchEvent) => {
       const target = e.target as HTMLElement | null
       touchIgnore.current = Boolean(page === 0 && target?.closest(".b3d")) || Boolean(target?.closest(".strip"))
-      touchY.current = e.touches[0]?.clientY ?? null
+      const t = e.touches[0]
+      touchStart.current = t ? { x: t.clientX, y: t.clientY } : null
     }
 
     const onTouchEnd = (e: TouchEvent) => {
-      if (touchIgnore.current || touchY.current === null) return
-      const endY = e.changedTouches[0]?.clientY
-      if (endY === undefined) return
-      const dy = touchY.current - endY
-      touchY.current = null
-      if (Math.abs(dy) < 44 || canScrollSlide(dy)) return
+      if (!touchStart.current) return
+      const t = e.changedTouches[0]
+      if (!t) return
+      const dx = touchStart.current.x - t.clientX
+      const dy = touchStart.current.y - t.clientY
+      touchStart.current = null
+      if (touchIgnore.current && Math.abs(dx) > Math.abs(dy)) return
+      if (Math.abs(dy) < 36 || Math.abs(dy) < Math.abs(dx) || canScrollSlide(dy)) return
       stepDeck(dy > 0 ? 1 : -1)
     }
 
