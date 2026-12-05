@@ -6,7 +6,7 @@ import type { MotionValue } from "motion/react"
  * botol PET bening, kerah + pompa putih, tutup bening, label depan gelap, label belakang putih.
  * Mode bebas: geser untuk memutar. Mode `angle`: sudut dikendalikan scroll (MotionValue).
  */
-const N = 16, R = 58, H = 214
+const N = 20, R = 58, H = 214
 const TW = 2 * Math.PI * R
 const NAVY = "#0b1b3a", GOLD = "#d6b25e"
 
@@ -36,7 +36,9 @@ function backLabel(o: number) {
   ${L(182, "Komposisi: IPA 70% &amp; Aquadest")}</g>`
 }
 const SVG = `<svg xmlns='http://www.w3.org/2000/svg' width='${TW}' height='${H}' viewBox='0 0 ${TW} ${H}'>${frontLabel(0)}${frontLabel(TW)}${backLabel(TW / 2)}</svg>`
-const TEX = `url("data:image/svg+xml,${encodeURIComponent(SVG)}")`
+const SVG_URI = `data:image/svg+xml,${encodeURIComponent(SVG)}`
+const TEX = `url("${SVG_URI}")`
+if (typeof Image !== "undefined") { const pre = new Image(); pre.src = SVG_URI }
 
 interface Strip { el: HTMLElement; th: number }
 
@@ -72,52 +74,39 @@ function build(rig: HTMLElement) {
         mk(g, `width:${2 * o.r}px;height:${2 * o.r}px;left:${-o.r}px;top:${-o.r}px;border-radius:50%;background:${o.disc};backface-visibility:visible;transform:translateY(${(sgn * o.h) / 2}px) rotateX(90deg)`)
     }
   }
-  const box = (W: number, Hh: number, D: number, x: number, y: number, z: number, col: string) => {
-    const b = mk(pivot, `left:0;top:0;transform:translate3d(${x}px,${y}px,${z}px)`)
-    const faces: [string, number, number, number][] = [
-      [`translateZ(${D / 2}px)`, W, Hh, 1], [`rotateY(180deg) translateZ(${D / 2}px)`, W, Hh, 0.72],
-      [`rotateY(90deg) translateZ(${W / 2}px)`, D, Hh, 0.86], [`rotateY(-90deg) translateZ(${W / 2}px)`, D, Hh, 0.64],
-      [`rotateX(90deg) translateZ(${Hh / 2}px)`, W, D, 1], [`rotateX(-90deg) translateZ(${Hh / 2}px)`, W, D, 0.55],
-    ]
-    for (const [t, w, h, br] of faces)
-      mk(b, `width:${w}px;height:${h}px;left:${-w / 2}px;top:${-h / 2}px;background:${col};filter:brightness(${br});backface-visibility:hidden;transform:${t}`)
-  }
-
   // cairan (isi ~90% botol), permukaan yang bergoyang, dan pipa celup
   const TOP = -95
-  cyl({ r: 55.5, h: 199, y: 4.5, n: 18, kind: "liquid" })
+  cyl({ r: 55.5, h: 199, y: 4.5, n: N, kind: "liquid" })
   const surf = mk(pivot, `left:0;top:0;will-change:transform;transform:translateY(${TOP}px)`)
   mk(surf, "width:104px;height:104px;left:-52px;top:-52px;border-radius:50%;background:radial-gradient(circle at 38% 34%,rgba(240,250,255,.8),rgba(130,195,255,.45) 70%);border:1px solid rgba(255,255,255,.75);backface-visibility:visible;transform:rotateX(90deg)")
   cyl({ r: 2.2, h: 205, y: -28, n: 6, kind: "static", bg: "rgba(235,240,250,.75)" })
   // badan botol + label
   cyl({ r: R, h: H, y: 0, n: N, kind: "body", disc: "rgba(255,255,255,.14)" })
-  // bahu botol (bertahap), leher
-  cyl({ r: 51, h: 13, y: -113, n: 16, kind: "glass" })
-  cyl({ r: 40, h: 12, y: -125, n: 14, kind: "glass" })
-  cyl({ r: 30, h: 10, y: -136, n: 12, kind: "glass" })
-  cyl({ r: 24, h: 14, y: -148, n: 12, kind: "glass" })
-  // pompa putih: kerah bergerigi, cincin, batang, kepala semprot
-  cyl({ r: 29.5, h: 34, y: -172, n: 18, kind: "solid", rib: true, disc: "#f2f4f8" })
-  cyl({ r: 25, h: 8, y: -193, n: 14, kind: "solid", disc: "#f2f4f8" })
-  cyl({ r: 8, h: 18, y: -206, n: 8, kind: "solid" })
-  box(36, 26, 36, 0, -228, 2, "#ffffff")
-  box(12, 9, 14, 0, -229, 22, "#f4f6fa")
-  // tutup bening
-  cyl({ r: 31, h: 88, y: -231, n: 16, kind: "glass", disc: "rgba(255,255,255,.22)" })
+  // bahu botol melengkung halus (tanpa clip-path agar ringan di GPU) & leher
+  cyl({ r: 53, h: 10, y: -111, n: 18, kind: "glass" })
+  cyl({ r: 44, h: 10, y: -120, n: 18, kind: "glass" })
+  cyl({ r: 34, h: 10, y: -129, n: 16, kind: "glass" })
+  cyl({ r: 24, h: 16, y: -142, n: 16, kind: "glass" })
+  // pompa putih: kerah bergerigi halus, cincin, batang, kepala semprot silinder & nosel mist
+  cyl({ r: 29.5, h: 34, y: -172, n: 20, kind: "solid", rib: true, disc: "#f2f4f8" })
+  cyl({ r: 25, h: 8, y: -193, n: 16, kind: "solid", disc: "#f2f4f8" })
+  cyl({ r: 8, h: 18, y: -206, n: 10, kind: "solid" })
+  cyl({ r: 19, h: 27, y: -228, n: 18, kind: "solid", bg: "#ffffff", disc: "#f7f9fc" })
+  const noz = mk(pivot, "left:0;top:0;transform:translate3d(0,-229px,19px) rotateX(90deg)")
+  mk(noz, "width:11px;height:11px;left:-5.5px;top:-5.5px;border-radius:50%;background:#e4e9f2;border:1px solid #cbd5e1;transform:translateZ(2px)")
+  mk(noz, "width:4px;height:4px;left:-2px;top:-2px;border-radius:50%;background:#0a1a3a;transform:translateZ(2.5px)")
+  // tutup bening halus
+  cyl({ r: 31, h: 88, y: -231, n: N, kind: "glass", disc: "rgba(255,255,255,.22)" })
 
-  // Hitung shading statis sekali saja saat build agar frame animasi hanya menggerakkan transform GPU
+  // Hitung shading statis dengan warna langsung (tanpa CSS filter) agar GPU ringan saat scroll
   const r0 = (-28 * Math.PI) / 180
   const alpha = (s: Strip, k: number) => {
     const f = Math.cos(s.th + r0)
     const rim = Math.pow(1 - Math.abs(f), 3) * 0.3
     const sp = Math.pow(Math.max(0, Math.cos(s.th + r0 - 0.6)), 24) * 0.8
     s.el.style.backgroundColor = `rgba(255,255,255,${Math.min(0.9, (0.05 + rim + sp) * k).toFixed(3)})`
-    return f
   }
-  for (const s of body) {
-    const f = alpha(s, 1)
-    s.el.style.filter = `brightness(${(f > 0 ? 0.78 + 0.22 * f : 0.62 + 0.2 * (1 + f)).toFixed(2)})`
-  }
+  for (const s of body) alpha(s, 0.35)
   for (const s of glass) alpha(s, 1)
   for (const s of liq) {
     const f = Math.cos(s.th + r0)
@@ -125,7 +114,10 @@ function build(rig: HTMLElement) {
     const sp = Math.pow(Math.max(0, Math.cos(s.th + r0 + 0.5)), 18) * 0.3
     s.el.style.backgroundColor = `rgba(110,180,255,${Math.min(0.85, 0.3 + rim + sp).toFixed(3)})`
   }
-  for (const s of solid) s.el.style.filter = `brightness(${(0.68 + 0.32 * Math.max(0, Math.cos(s.th + r0))).toFixed(2)})`
+  for (const s of solid) {
+    const shade = Math.round((0.72 + 0.28 * Math.max(0, Math.cos(s.th + r0))) * 255)
+    s.el.style.backgroundColor = `rgb(${shade},${shade},${Math.min(255, shade + 4)})`
+  }
 
   const update = (deg: number, slosh = 0) => {
     surf.style.transform = `translateY(${TOP}px) rotateY(${-deg.toFixed(2)}deg) rotateZ(${slosh.toFixed(2)}deg)`
@@ -174,7 +166,7 @@ export default function Bottle3D({ angle, className }: Props) {
       sv += -(dry - pdry) * 0.9 - sl * 0.08 - sv * 0.12; pdry = dry
       sl = Math.max(-4, Math.min(4, sl + sv))
       bottle.update(ry, sl + Math.sin(now / 700) * 0.7)
-      rig.style.transform = `scale(${scale.toFixed(3)}) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`
+      rig.style.transform = `scale(${scale.toFixed(3)}) rotateZ(15deg) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`
     }
     raf = requestAnimationFrame(frame)
 

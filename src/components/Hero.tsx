@@ -8,35 +8,13 @@ const I = {
   glasses: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="6.5" cy="14" r="3.7" /><circle cx="17.5" cy="14" r="3.7" /><path d="M10.2 13.5c1-.8 2.6-.8 3.6 0M2.8 13.5 4 8M21.2 13.5 20 8" /></svg>,
 }
 
-export default function Hero() {
+export default function Hero({ onOrder }: { onOrder?: () => void }) {
   const reduce = useReducedMotion()
   const goToPricing = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    const target = document.getElementById("harga")
-    if (!target) return
-    e.preventDefault()
-    if (reduce) {
-      target.scrollIntoView({ behavior: "auto", block: "start" })
-      return
+    if (onOrder) {
+      e.preventDefault()
+      onOrder()
     }
-    const root = document.documentElement
-    root.dataset.jumpTarget = "harga"
-    root.style.scrollSnapType = "none"
-    const startY = window.scrollY
-    const targetY = target.getBoundingClientRect().top + startY
-    const dur = 680
-    const t0 = performance.now()
-    const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
-    const step = (now: number) => {
-      const p = Math.min(1, (now - t0) / dur)
-      window.scrollTo(0, startY + (targetY - startY) * ease(p))
-      if (p < 1) {
-        requestAnimationFrame(step)
-      } else {
-        delete root.dataset.jumpTarget
-        root.style.scrollSnapType = ""
-      }
-    }
-    requestAnimationFrame(step)
   }
   return (
     <section className="hero">
@@ -55,7 +33,6 @@ export default function Hero() {
         </div>
         </motion.div>
       </div>
-      <a className="scroll-cue" href="#keunggulan" aria-label="Gulir ke bawah" />
     </section>
   )
 }

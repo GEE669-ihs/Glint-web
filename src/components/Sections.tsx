@@ -1,13 +1,72 @@
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { AnimatePresence, motion, useReducedMotion } from "motion/react"
 import Reveal from "./Reveal"
 import { PACKS, rupiah, waLink } from "../lib/data"
 
 export function Strip() {
+  const wrapRef = useRef<HTMLDivElement>(null)
+  const trackRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const wrap = wrapRef.current, track = trackRef.current
+    if (!wrap || !track) return
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    let x = 0, hovered = false, drag = false, lx = 0, raf = 0, last = performance.now()
+    const SPEED = 42 // px per second
+
+    const apply = () => {
+      const half = track.scrollWidth / 2
+      if (half > 0) x = ((x % half) + half) % half
+      track.style.transform = `translate3d(${-x.toFixed(2)}px,0,0)`
+    }
+
+    const frame = (now: number) => {
+      raf = requestAnimationFrame(frame)
+      const dt = Math.min(0.05, (now - last) / 1000)
+      last = now
+      if (!reduce && !hovered && !drag) {
+        x += SPEED * dt
+        apply()
+      }
+    }
+    raf = requestAnimationFrame(frame)
+
+    const enter = (e: PointerEvent) => { if (e.pointerType !== "touch") hovered = true }
+    const leave = (e: PointerEvent) => { if (e.pointerType !== "touch") hovered = false }
+    const down = (e: PointerEvent) => {
+      drag = true; lx = e.clientX
+      wrap.setPointerCapture(e.pointerId)
+      wrap.classList.add("grab")
+    }
+    const move = (e: PointerEvent) => {
+      if (!drag) return
+      x -= e.clientX - lx
+      lx = e.clientX
+      apply()
+    }
+    const up = () => { drag = false; wrap.classList.remove("grab") }
+
+    wrap.addEventListener("pointerenter", enter)
+    wrap.addEventListener("pointerleave", leave)
+    wrap.addEventListener("pointerdown", down)
+    wrap.addEventListener("pointermove", move)
+    wrap.addEventListener("pointerup", up)
+    wrap.addEventListener("pointercancel", up)
+    return () => {
+      cancelAnimationFrame(raf)
+      wrap.removeEventListener("pointerenter", enter)
+      wrap.removeEventListener("pointerleave", leave)
+      wrap.removeEventListener("pointerdown", down)
+      wrap.removeEventListener("pointermove", move)
+      wrap.removeEventListener("pointerup", up)
+      wrap.removeEventListener("pointercancel", up)
+    }
+  }, [])
+
   const items = Array(4).fill("Clean. Clear. Glint.")
   return (
-    <div className="strip" aria-hidden="true">
-      <div className="strip-track">
+    <div ref={wrapRef} className="strip" aria-hidden="true" onCopy={(e) => e.preventDefault()}>
+      <div ref={trackRef} className="strip-track">
         {[...items, ...items, ...items, ...items].map((t, i) => <span key={i}>{t}</span>)}
       </div>
     </div>

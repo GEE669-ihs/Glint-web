@@ -34,7 +34,7 @@ export default function SlideSection({
         }
         setActive(entry.isIntersecting)
       },
-      { rootMargin: "120px 0px", threshold: 0 }
+      { rootMargin: "360px 0px", threshold: 0 }
     )
     io.observe(el)
     return () => io.disconnect()
