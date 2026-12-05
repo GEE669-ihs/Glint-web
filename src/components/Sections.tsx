@@ -8,7 +8,7 @@ export function Strip() {
   return (
     <div className="strip" aria-hidden="true">
       <div className="strip-track">
-        {[...items, ...items, ...items, ...items].map((t, i) => <span key={i}>{t}<b>✦</b></span>)}
+        {[...items, ...items, ...items, ...items].map((t, i) => <span key={i}>{t}</span>)}
       </div>
     </div>
   )
@@ -42,7 +42,7 @@ export function Problem() {
 const ICONS = {
   phone: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5" /><path d="M11 18.5h2" /></svg>,
   glasses: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><circle cx="6.5" cy="14" r="3.7" /><circle cx="17.5" cy="14" r="3.7" /><path d="M10.2 13.5c1-.8 2.6-.8 3.6 0M2.8 13.5 4 8M21.2 13.5 20 8" /></svg>,
-  spark: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3l2 6.2L20 11l-6 1.8L12 21l-2-8.2L4 11l6-1.8z" /></svg>,
+  spark: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2" /><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M6 14h12" /></svg>,
 }
 export function Features() {
   const F = [
@@ -51,7 +51,7 @@ export function Features() {
     { i: ICONS.spark, t: "Permukaan lain", d: "Keyboard, remote, dan permukaan keras lainnya. Uji di area kecil dulu." },
   ]
   return (
-    <section id="keunggulan" className="section ivory">
+    <section className="section ivory">
       <div className="container">
         <Reveal className="head"><span className="eyebrow dark">Keunggulan</span><h2>Satu botol, <em>tiga fungsi.</em></h2></Reveal>
         <div className="grid3">
@@ -71,12 +71,16 @@ export function Features() {
 export function Steps() {
   const S = [["Semprot", "Semprotkan sedikit cairan ke kain microfiber, bukan langsung ke perangkat."], ["Usap", "Usap perlahan pada permukaan yang ingin dibersihkan."], ["Lap", "Lap sampai bersih dan kering. Matikan perangkat sebelum membersihkan."]]
   return (
-    <section id="cara" className="section navy">
+    <section className="section navy">
       <div className="container">
         <Reveal className="head"><span className="eyebrow">Cara pakai</span><h2>Tiga langkah menuju <em>kilau.</em></h2></Reveal>
         <div className="grid3">
           {S.map(([t, d], i) => (
-            <Reveal key={t} delay={i * 0.12}><article className="step"><span className="num">0{i + 1}</span><h3>{t}</h3><p>{d}</p></article></Reveal>
+            <Reveal key={t} delay={i * 0.12}>
+              <motion.article className="step" whileHover={{ y: -8, scale: 1.02 }} whileTap={{ scale: 0.99 }} transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}>
+                <span className="num">0{i + 1}</span><h3>{t}</h3><p>{d}</p>
+              </motion.article>
+            </Reveal>
           ))}
         </div>
       </div>
@@ -87,7 +91,7 @@ export function Steps() {
 export function Composition() {
   const reduce = useReducedMotion()
   return (
-    <section id="komposisi" className="section light">
+    <section className="section light">
       <div className="container two">
         <Reveal>
           <span className="eyebrow dark">Komposisi</span>
@@ -103,8 +107,8 @@ export function Composition() {
         <Reveal delay={0.12}>
           <div className="mix">
             <div className="mix-bar">
-              <motion.div className="mix-a" style={{ originX: 0 }} initial={reduce ? false : { scaleX: 0 }} whileInView={{ scaleX: 1 }} viewport={{ once: true }} transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}><b>25 ml</b><span>IPA 70%</span></motion.div>
-              <motion.div className="mix-b" style={{ originX: 0 }} initial={reduce ? false : { scaleX: 0 }} whileInView={{ scaleX: 1 }} viewport={{ once: true }} transition={{ duration: 0.9, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}><b>25 ml</b><span>Aquadest</span></motion.div>
+              <motion.div className="mix-a" style={{ originX: 0 }} initial={reduce ? false : { scaleX: 0 }} whileInView={{ scaleX: 1 }} viewport={{ once: false }} transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}><b>25 ml</b><span>IPA 70%</span></motion.div>
+              <motion.div className="mix-b" style={{ originX: 0 }} initial={reduce ? false : { scaleX: 0 }} whileInView={{ scaleX: 1 }} viewport={{ once: false }} transition={{ duration: 0.9, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}><b>25 ml</b><span>Aquadest</span></motion.div>
             </div>
             <p className="mix-total">Total <strong>50 ml</strong> per botol</p>
           </div>
@@ -116,7 +120,7 @@ export function Composition() {
 
 export function Pricing() {
   return (
-    <section id="harga" className="section navy">
+    <section className="section navy">
       <div className="container">
         <Reveal className="head"><span className="eyebrow">Harga & pemesanan</span><h2>Pilih paket, <em>pesan lewat WhatsApp.</em></h2><p className="muted-l">Semua paket termasuk kain microfiber.</p></Reveal>
         <div className="grid3 price">
@@ -144,7 +148,7 @@ const FAQS = [
 export function Faq() {
   const [open, setOpen] = useState<number | null>(0)
   return (
-    <section id="faq" className="section ivory">
+    <section className="section ivory">
       <div className="container narrow">
         <Reveal className="head"><span className="eyebrow dark">FAQ</span><h2>Pertanyaan <em>umum.</em></h2></Reveal>
         {FAQS.map(([q, a], i) => (
@@ -177,5 +181,5 @@ export function FinalCta() {
 }
 
 export function Footer() {
-  return <footer className="footer"><div className="container">© 2026 Glint · Clean. Clear. Glint. · Produk tugas Kewirausahaan</div></footer>
+  return <footer className="footer"><div className="container">© 2026 Glint · Clean. Clear. Glint</div></footer>
 }

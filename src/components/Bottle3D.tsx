@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef } from "react"
 import type { MotionValue } from "motion/react"
 
 /**
@@ -6,7 +6,7 @@ import type { MotionValue } from "motion/react"
  * botol PET bening, kerah + pompa putih, tutup bening, label depan gelap, label belakang putih.
  * Mode bebas: geser untuk memutar. Mode `angle`: sudut dikendalikan scroll (MotionValue).
  */
-const N = 40, R = 58, H = 214
+const N = 16, R = 58, H = 214
 const TW = 2 * Math.PI * R
 const NAVY = "#0b1b3a", GOLD = "#d6b25e"
 
@@ -42,7 +42,7 @@ interface Strip { el: HTMLElement; th: number }
 
 function mk(p: HTMLElement, css: string) {
   const d = document.createElement("div")
-  d.style.cssText = "position:absolute;transform-style:preserve-3d;" + css
+  d.style.cssText = "position:absolute;transform-style:preserve-3d;backface-visibility:hidden;" + css
   p.appendChild(d)
   return d
 }
@@ -85,48 +85,50 @@ function build(rig: HTMLElement) {
 
   // cairan (isi ~90% botol), permukaan yang bergoyang, dan pipa celup
   const TOP = -95
-  cyl({ r: 55.5, h: 199, y: 4.5, n: 32, kind: "liquid" })
-  const surf = mk(pivot, `left:0;top:0;transform:translateY(${TOP}px)`)
+  cyl({ r: 55.5, h: 199, y: 4.5, n: 18, kind: "liquid" })
+  const surf = mk(pivot, `left:0;top:0;will-change:transform;transform:translateY(${TOP}px)`)
   mk(surf, "width:104px;height:104px;left:-52px;top:-52px;border-radius:50%;background:radial-gradient(circle at 38% 34%,rgba(240,250,255,.8),rgba(130,195,255,.45) 70%);border:1px solid rgba(255,255,255,.75);backface-visibility:visible;transform:rotateX(90deg)")
-  cyl({ r: 2.2, h: 205, y: -28, n: 8, kind: "static", bg: "rgba(235,240,250,.75)" })
+  cyl({ r: 2.2, h: 205, y: -28, n: 6, kind: "static", bg: "rgba(235,240,250,.75)" })
   // badan botol + label
   cyl({ r: R, h: H, y: 0, n: N, kind: "body", disc: "rgba(255,255,255,.14)" })
   // bahu botol (bertahap), leher
-  cyl({ r: 51, h: 13, y: -113, n: 32, kind: "glass" })
-  cyl({ r: 40, h: 12, y: -125, n: 28, kind: "glass" })
-  cyl({ r: 30, h: 10, y: -136, n: 24, kind: "glass" })
-  cyl({ r: 24, h: 14, y: -148, n: 24, kind: "glass" })
+  cyl({ r: 51, h: 13, y: -113, n: 16, kind: "glass" })
+  cyl({ r: 40, h: 12, y: -125, n: 14, kind: "glass" })
+  cyl({ r: 30, h: 10, y: -136, n: 12, kind: "glass" })
+  cyl({ r: 24, h: 14, y: -148, n: 12, kind: "glass" })
   // pompa putih: kerah bergerigi, cincin, batang, kepala semprot
-  cyl({ r: 29.5, h: 34, y: -172, n: 36, kind: "solid", rib: true, disc: "#f2f4f8" })
-  cyl({ r: 25, h: 8, y: -193, n: 28, kind: "solid", disc: "#f2f4f8" })
-  cyl({ r: 8, h: 18, y: -206, n: 12, kind: "solid" })
+  cyl({ r: 29.5, h: 34, y: -172, n: 18, kind: "solid", rib: true, disc: "#f2f4f8" })
+  cyl({ r: 25, h: 8, y: -193, n: 14, kind: "solid", disc: "#f2f4f8" })
+  cyl({ r: 8, h: 18, y: -206, n: 8, kind: "solid" })
   box(36, 26, 36, 0, -228, 2, "#ffffff")
   box(12, 9, 14, 0, -229, 22, "#f4f6fa")
   // tutup bening
-  cyl({ r: 31, h: 88, y: -231, n: 32, kind: "glass", disc: "rgba(255,255,255,.22)" })
+  cyl({ r: 31, h: 88, y: -231, n: 16, kind: "glass", disc: "rgba(255,255,255,.22)" })
+
+  // Hitung shading statis sekali saja saat build agar frame animasi hanya menggerakkan transform GPU
+  const r0 = (-28 * Math.PI) / 180
+  const alpha = (s: Strip, k: number) => {
+    const f = Math.cos(s.th + r0)
+    const rim = Math.pow(1 - Math.abs(f), 3) * 0.3
+    const sp = Math.pow(Math.max(0, Math.cos(s.th + r0 - 0.6)), 24) * 0.8
+    s.el.style.backgroundColor = `rgba(255,255,255,${Math.min(0.9, (0.05 + rim + sp) * k).toFixed(3)})`
+    return f
+  }
+  for (const s of body) {
+    const f = alpha(s, 1)
+    s.el.style.filter = `brightness(${(f > 0 ? 0.78 + 0.22 * f : 0.62 + 0.2 * (1 + f)).toFixed(2)})`
+  }
+  for (const s of glass) alpha(s, 1)
+  for (const s of liq) {
+    const f = Math.cos(s.th + r0)
+    const rim = Math.pow(1 - Math.abs(f), 2) * 0.32
+    const sp = Math.pow(Math.max(0, Math.cos(s.th + r0 + 0.5)), 18) * 0.3
+    s.el.style.backgroundColor = `rgba(110,180,255,${Math.min(0.85, 0.3 + rim + sp).toFixed(3)})`
+  }
+  for (const s of solid) s.el.style.filter = `brightness(${(0.68 + 0.32 * Math.max(0, Math.cos(s.th + r0))).toFixed(2)})`
 
   const update = (deg: number, slosh = 0) => {
-    surf.style.transform = `translateY(${TOP}px) rotateY(${-deg}deg) rotateZ(${slosh.toFixed(2)}deg)`
-    const r = (deg * Math.PI) / 180
-    const alpha = (s: Strip, k: number) => {
-      const f = Math.cos(s.th + r)
-      const rim = Math.pow(1 - Math.abs(f), 3) * 0.3
-      const sp = Math.pow(Math.max(0, Math.cos(s.th + r - 0.6)), 24) * 0.8
-      s.el.style.backgroundColor = `rgba(255,255,255,${Math.min(0.9, (0.05 + rim + sp) * k).toFixed(3)})`
-      return f
-    }
-    for (const s of body) {
-      const f = alpha(s, 1)
-      s.el.style.filter = `brightness(${(f > 0 ? 0.78 + 0.22 * f : 0.62 + 0.2 * (1 + f)).toFixed(2)})`
-    }
-    for (const s of glass) alpha(s, 1)
-    for (const s of liq) {
-      const f = Math.cos(s.th + r)
-      const rim = Math.pow(1 - Math.abs(f), 2) * 0.32
-      const sp = Math.pow(Math.max(0, Math.cos(s.th + r + 0.5)), 18) * 0.3
-      s.el.style.backgroundColor = `rgba(110,180,255,${Math.min(0.85, 0.3 + rim + sp).toFixed(3)})`
-    }
-    for (const s of solid) s.el.style.filter = `brightness(${(0.68 + 0.32 * Math.max(0, Math.cos(s.th + r))).toFixed(2)})`
+    surf.style.transform = `translateY(${TOP}px) rotateY(${-deg.toFixed(2)}deg) rotateZ(${slosh.toFixed(2)}deg)`
   }
   return { update, destroy: () => pivot.remove() }
 }
@@ -136,45 +138,47 @@ interface Props { angle?: MotionValue<number>; className?: string }
 export default function Bottle3D({ angle, className }: Props) {
   const stage = useRef<HTMLDivElement>(null)
   const rigRef = useRef<HTMLDivElement>(null)
-  const autoRef = useRef(true)
-  const targetRef = useRef<number | null>(null)
-  const [auto, setAuto] = useState(true)
 
   useEffect(() => {
     const st = stage.current, rig = rigRef.current
     if (!st || !rig) return
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    if (reduce) { autoRef.current = false; setAuto(false) }
+    const auto = !reduce
     const bottle = build(rig)
     const BASE = 0.28
-    let sl = 0, sv = 0, pry = -28, pdry = 0, ry = -28, rx = -8, vel = reduce ? 0 : BASE, drag = false, lx = 0, ly = 0, raf = 0, visible = true
+    let sl = 0, sv = 0, pry = -28, pdry = 0, ry = -28, rx = -8, vel = reduce ? 0 : BASE, drag = false, lx = 0, ly = 0, raf = 0, visible = true, last = performance.now()
+    let scale = Math.min(st.clientHeight / 440, st.clientWidth / 300, 1.5) * 0.85
+    const ro = new ResizeObserver(() => {
+      scale = Math.min(st.clientHeight / 440, st.clientWidth / 300, 1.5) * 0.85
+    })
+    ro.observe(st)
 
-    const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting }, { threshold: 0 })
+    const io = new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting
+      if (visible) last = performance.now()
+    }, { threshold: 0 })
     io.observe(st)
 
-    const frame = () => {
+    const frame = (now: number) => {
       raf = requestAnimationFrame(frame)
       if (!visible) return
+      const dt = Math.min(3, (now - last) / 16.667)
+      last = now
       if (angle) {
-        ry += (angle.get() - ry) * 0.12
-      } else if (targetRef.current !== null) {
-        const d = ((targetRef.current - ry) % 360 + 540) % 360 - 180
-        ry += d * 0.1
-        if (Math.abs(d) < 0.3) targetRef.current = null
+        ry += (angle.get() - ry) * Math.min(1, 0.14 * dt)
       } else if (!drag) {
-        vel += ((autoRef.current ? BASE : 0) - vel) * (autoRef.current ? 0.04 : 0.06)
-        ry += vel
+        vel += ((auto ? BASE : 0) - vel) * Math.min(1, (auto ? 0.04 : 0.06) * dt)
+        ry += vel * dt
       }
       const dry = ry - pry; pry = ry
       sv += -(dry - pdry) * 0.9 - sl * 0.08 - sv * 0.12; pdry = dry
       sl = Math.max(-4, Math.min(4, sl + sv))
-      bottle.update(ry, sl + Math.sin(performance.now() / 700) * 0.7)
-      const s = Math.min(st.clientHeight / 440, st.clientWidth / 300, 1.5)
-      rig.style.transform = `scale(${s}) rotateX(${rx}deg) rotateY(${ry}deg)`
+      bottle.update(ry, sl + Math.sin(now / 700) * 0.7)
+      rig.style.transform = `scale(${scale.toFixed(3)}) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`
     }
-    frame()
+    raf = requestAnimationFrame(frame)
 
-    const down = (e: PointerEvent) => { if (angle) return; drag = true; targetRef.current = null; lx = e.clientX; ly = e.clientY; st.setPointerCapture(e.pointerId); st.classList.add("grab") }
+    const down = (e: PointerEvent) => { if (angle) return; drag = true; lx = e.clientX; ly = e.clientY; st.setPointerCapture(e.pointerId); st.classList.add("grab") }
     const move = (e: PointerEvent) => {
       if (!drag) return
       const dx = e.clientX - lx
@@ -187,26 +191,18 @@ export default function Bottle3D({ angle, className }: Props) {
     st.addEventListener("pointerdown", down); st.addEventListener("pointermove", move)
     st.addEventListener("pointerup", up); st.addEventListener("pointercancel", up); st.addEventListener("keydown", key)
     return () => {
-      cancelAnimationFrame(raf); io.disconnect(); bottle.destroy()
+      cancelAnimationFrame(raf); io.disconnect(); ro.disconnect(); bottle.destroy()
       st.removeEventListener("pointerdown", down); st.removeEventListener("pointermove", move)
       st.removeEventListener("pointerup", up); st.removeEventListener("pointercancel", up); st.removeEventListener("keydown", key)
     }
   }, [angle])
 
-  const toggleAuto = () => { autoRef.current = !autoRef.current; setAuto(autoRef.current) }
   return (
     <div className={`b3d-wrap ${className ?? ""}`}>
       <div ref={stage} className="b3d" tabIndex={angle ? -1 : 0} role="img" aria-label="Botol Glint 50 ml tampilan 3D. Geser untuk memutar.">
         <div ref={rigRef} className="b3d-rig" />
         <div className="b3d-floor" />
       </div>
-      {!angle && (
-        <div className="b3d-ctl">
-          <button type="button" onClick={() => (targetRef.current = 0)}>Depan</button>
-          <button type="button" onClick={() => (targetRef.current = 180)}>Belakang</button>
-          <button type="button" aria-pressed={auto} className={auto ? "on" : ""} onClick={toggleAuto}>Auto putar</button>
-        </div>
-      )}
     </div>
   )
 }

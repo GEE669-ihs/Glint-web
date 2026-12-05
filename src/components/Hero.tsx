@@ -10,25 +10,49 @@ const I = {
 
 export default function Hero() {
   const reduce = useReducedMotion()
+  const goToPricing = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    const target = document.getElementById("harga")
+    if (!target) return
+    e.preventDefault()
+    if (reduce) {
+      target.scrollIntoView({ behavior: "auto", block: "start" })
+      return
+    }
+    const root = document.documentElement
+    root.dataset.jumpTarget = "harga"
+    root.style.scrollSnapType = "none"
+    const startY = window.scrollY
+    const targetY = target.getBoundingClientRect().top + startY
+    const dur = 680
+    const t0 = performance.now()
+    const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
+    const step = (now: number) => {
+      const p = Math.min(1, (now - t0) / dur)
+      window.scrollTo(0, startY + (targetY - startY) * ease(p))
+      if (p < 1) {
+        requestAnimationFrame(step)
+      } else {
+        delete root.dataset.jumpTarget
+        root.style.scrollSnapType = ""
+      }
+    }
+    requestAnimationFrame(step)
+  }
   return (
-    <section id="beranda" className="hero">
+    <section className="hero">
       <div className="container hero-grid">
         <div>
-          <Reveal><span className="eyebrow">Screen N Lens Cleaner</span></Reveal>
-          <Reveal delay={0.08}><h1>Kilau, <em>tanpa jejak.</em></h1></Reveal>
-          <Reveal delay={0.16}><p className="lead">Pembersih layar dan lensa.</p></Reveal>
-          <Reveal delay={0.24}><div className="cta-row"><a className="btn btn-gold" href="#harga">Pesan sekarang</a></div></Reveal>
-          <Reveal delay={0.32}>
+          <Reveal><h1>Kilau, <em>tanpa jejak.</em></h1></Reveal>
+          <Reveal delay={0.1}><div className="cta-row"><a className="btn btn-gold" href="#harga" onClick={goToPricing}>Pesan sekarang</a></div></Reveal>
+          <Reveal delay={0.2}>
             <ul className="uses" aria-label="Cocok untuk"><li>{I.phone}HP</li><li>{I.laptop}Laptop</li><li>{I.glasses}Kacamata</li></ul>
           </Reveal>
         </div>
-        <motion.div className="hero-stage" initial={reduce ? false : { opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}>
-          <div className="ghost" aria-hidden="true">Glint</div>
+        <motion.div className="hero-stage" initial={reduce ? false : { opacity: 0, scale: 0.94 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: false, amount: 0.3 }} transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}>
           <div className="halo" aria-hidden="true" />
-          <div className="ring" aria-hidden="true" />
-          <motion.div className="float" animate={reduce ? undefined : { y: [0, -12, 0] }} transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}>
-            <Bottle3D />
-          </motion.div>
+        <div className="float">
+        <Bottle3D />
+        </div>
         </motion.div>
       </div>
       <a className="scroll-cue" href="#keunggulan" aria-label="Gulir ke bawah" />

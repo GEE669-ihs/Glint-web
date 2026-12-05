@@ -1,5 +1,5 @@
 export const WA_NUMBER = "6281222422669"
-export const WA_MESSAGE = "hai saya ingin memesan produk glint screen n lens cleaner"
+export const WA_MESSAGE = "Halo, saya ingin memesan produk Glint Screen N Lens Cleaner.\n\nNama: \nAlamat: "
 
 export const waLink = (extra?: string) =>
   `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(extra ? `${WA_MESSAGE}\n\n${extra}` : WA_MESSAGE)}`

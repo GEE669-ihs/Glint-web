@@ -19,7 +19,7 @@ export default function Showcase() {
     setStep((p) => (p === s ? p : s))
   })
   return (
-    <section id="botol" ref={ref} className="showcase">
+    <section ref={ref} className="showcase">
       <div className="showcase-sticky">
         <div className="container showcase-grid">
           <div className="showcase-copy">
